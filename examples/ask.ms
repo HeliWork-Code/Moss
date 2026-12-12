@@ -1,6 +1,5 @@
 // `ask` is Moss's "问": print a prompt, then listen.
 // Without a prompt it is a plain read.
-moss 1000;
 
 pick head {
   core: @ask;

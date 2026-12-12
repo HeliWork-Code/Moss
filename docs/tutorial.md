@@ -9,7 +9,6 @@ the compiler (see [BUILDING.md](../BUILDING.md)).
 Create `hello.ms`:
 
 ```moss
-moss 1000;
 
 pick head {
   moss: @output as show;
@@ -27,9 +26,8 @@ Run it:
 ./moss.exe hello.ms
 ```
 
-Three things are worth noticing:
+Two things are worth noticing:
 
-- `moss 1000;` is the optional version line; it must be the first statement.
 - `pick head { ... }` brings capabilities into scope. `show` is not a keyword:
   it is the alias *we chose* for the `output` capability of the `moss` module.
 - `main` returns an `int`, which becomes the program's exit status.
@@ -37,7 +35,6 @@ Three things are worth noticing:
 ## 2. Asking the user
 
 ```moss
-moss 1000;
 
 pick head {
   core: @ask;

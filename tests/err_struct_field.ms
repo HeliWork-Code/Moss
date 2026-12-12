@@ -1,4 +1,3 @@
-moss 1000;
 
 struct P {
   int x;

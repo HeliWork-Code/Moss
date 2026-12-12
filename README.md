@@ -9,12 +9,12 @@ A small, statically typed language built around explicit choice: programs
 standard library.
 
 > Status: experimental. Compiler releases are `<year>.<train>.<minor>`; the
-> language standard is versioned separately (`1.0` is the first). `26.0.x` used
-> the previous numbering and `26.0.3` was its last release. See
+> language standard is versioned separately (`1.0` is the first), and source
+> files use the standard implemented by the compiler without declaring it.
+> `26.0.x` used the previous numbering and `26.0.3` was its last release. See
 > [versioning](docs/versioning.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ```
-moss 1000;
 
 pick head {
   core: @read_int as input;
@@ -105,7 +105,6 @@ echo "1 3 5" | ./moss.exe examples/sum.ms
 ## Language tour
 
 ```moss
-moss 1000;
 
 pick head {
   core: @read_int as input;

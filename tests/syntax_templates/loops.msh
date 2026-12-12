@@ -1,4 +1,3 @@
-moss 1000;
 
 syntax go {
   match """__go ($from:expr ~ $to:expr) when ($filter:expr) $body:stmt""";

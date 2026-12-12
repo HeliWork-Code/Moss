@@ -15,9 +15,8 @@ Compiler releases are `<year>.<train>.<minor>[.<hotfix>][-<alpha|beta|rc>.<n>]`:
 
 The language standard is versioned separately as `A.B.C` (`1.0` is the first):
 `A` changes on breaking syntax or semantics, `B` on additions, `C` on
-clarifications. A source file declares the standard it is written for with
-`moss 1.0;`. A compiler supports the current standard, the one before it, and
-every LTS standard.
+clarifications. Source files do not declare a standard; they use the one
+implemented by the compiler. Moss currently has one standard, `1.0`.
 
 An LTS is a **frozen standard**, not a maintenance branch: the mainline
 compiler keeps supporting it (so its users still get fixes), it never gains
@@ -35,6 +34,8 @@ and `26.0.3` was its last release. The full policy is in
 
 ### Changed
 
+- Removed the obsolete `moss 1000;` source header; programs and modules use the
+  standard implemented by the compiler without a version declaration.
 - Version numbering moves to `<year>.<train>.<minor>[.<hotfix>]` with the
   language standard tracked separately as `A.B.C` (this release ships standard
   `1.0`); `26.0.3` was the last release of the old scheme. See

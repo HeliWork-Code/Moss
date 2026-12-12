@@ -14,7 +14,6 @@ class Parser {
       : toks(toks), moduleMode(moduleMode) {}
 
   FileAst parseFile() {
-    skipVersion();
     FileAst file;
     while (check(Tok::KwPick)) parsePickBlock(file.picks);
     if (moduleMode)
@@ -32,7 +31,6 @@ class Parser {
   }
 
   ModuleAst parseModuleFile(const std::string& name) {
-    skipVersion();
     ModuleAst mod;
     mod.name = name;
     while (check(Tok::KwPick)) parsePickBlock(mod.picks);
@@ -115,15 +113,6 @@ class Parser {
   [[noreturn]] void error(const std::string& msg) const {
     const Token& t = peek();
     throw ParseError(msg, t.line, t.col);
-  }
-
-  void skipVersion() {
-    if (check(Tok::Ident) && peek().text == "moss" &&
-        peek(1).kind == Tok::IntLit) {
-      advance();
-      advance();
-      expect(Tok::Semi, "';' after version line");
-    }
   }
 
   Type parseType() {

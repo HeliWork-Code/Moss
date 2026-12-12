@@ -83,7 +83,6 @@ capabilities; capabilities with a body are written in Moss:
 
 ```moss
 // math.msh
-moss 1000;
 
 cap abs(int x): int {
   if (x < 0) {

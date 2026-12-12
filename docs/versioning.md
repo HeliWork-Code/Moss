@@ -15,8 +15,8 @@ A Moss release has four numeric fields and two optional decorations:
 | `stage` | pre-release qualifier | `alpha`, `beta`, `rc` |
 | `n` | pre-release number | `1`, `2`, ... |
 
-The compiler version says **when** a build was made. It says nothing about
-which language rules it implements; that is the standard, below.
+The compiler version says **when** a build was made. The language standard
+version says which language rules the compiler implements.
 
 ## Examples
 
@@ -40,61 +40,16 @@ The standard is versioned on its own, as `A.B.C`:
   compiles.
 - **C** — clarifications and fixes with no intended semantic change.
 
-A source file declares the standard it is written for:
-
-```moss
-moss 1.0;
-```
-
-`moss 1000;` is accepted as an alias for standard `1.0`; it was the placeholder
-before standards existed. The declaration is optional while only one standard
-exists.
+Source files do not declare a standard. Each compiler implements one standard,
+and source files use that standard directly. Moss currently has one standard,
+`1.0`.
 
 The first standard is **1.0**, shipped by compiler `26.1.0`.
 
-## Which standards a compiler supports
-
-One compiler package ships the current standard, the one before it, and every
-LTS standard:
-
-| Standard | Status |
-|---|---|
-| `1.2` | current |
-| `1.1` | previous |
-| `1.0` | LTS, frozen |
-
-Standards are feature switches in the front end, not copies of it. A standard
-that only adds syntax costs almost nothing to keep; a standard that changes the
-meaning of existing syntax costs a branch, which is why breaking epochs are rare
-by design.
-
-## LTS: a frozen standard, not a maintenance branch
-
-An LTS is a standard that has been declared frozen. It is implemented by the
-same mainline compiler, so there is no maintenance branch and nothing to
-backport: a user installs the newest compiler and keeps writing `moss 1.0;`,
-and still receives every fix.
-
-- Freezing happens once, when a standard has proven itself; it is not a
-  calendar event and not every standard becomes one.
-- An LTS standard never gains features or syntax.
-- Fixes arrive through normal compiler releases. A fix that lives in shared
-  code is made once and benefits every supported standard.
-- An LTS standard retires on its own schedule — by default three years after it
-  was frozen — and may outlive standards published after it: `1.0` LTS can
-  still be supported while `1.1` and `1.2` are already retired.
-- Retirement is announced at least one release in advance.
-
-The cost of an LTS is a longer test matrix, not a second maintenance line: the
-frozen standard's test suite keeps running against every compiler release.
-
-A standard that is neither current, previous nor LTS is retired; it can still be
-built with the compiler release of its era, and `moss migrate` moves code
-forward.
-
-Within a standard, `.mbc` bytecode stays readable by later compilers that
-support that standard, and the capabilities of `core` and the standard library
-keep their signatures.
+The compiler does not select language behavior from a source-file header.
+Supporting multiple standards in one compiler, and how users would choose
+among them, are not currently defined. Bytecode format compatibility is
+versioned independently of the language standard.
 
 ## Feature batches are labels
 

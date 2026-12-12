@@ -5,17 +5,10 @@ may still change, but breaking changes only happen with a new standard.
 
 ## Source files
 
-A Moss program is one `.ms` file. The first statement declares the language
-standard it is written for:
-
-```moss
-moss 1.0;
-```
-
-`moss 1000;` is accepted as an alias for standard `1.0`; it was the placeholder
-before standards existed. The declaration is optional while only one standard
-exists, but a compiler that supports several of them refuses one it does not
-implement.
+A Moss program is one `.ms` file. Source files do not contain a language
+version declaration; they use the language standard implemented by the
+compiler. Moss currently has one standard, `1.0`; older `moss 1000;` version
+lines are no longer accepted.
 
 ## Lexical structure
 
@@ -228,7 +221,6 @@ A `cap` declares a capability in a `.msh` module:
 
 ```moss
 // lib/io.msh
-moss 1000;
 
 pick head {
   core: @print_int, @print_bool, @print_str;

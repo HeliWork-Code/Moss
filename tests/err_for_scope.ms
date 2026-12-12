@@ -1,4 +1,3 @@
-moss 1000;
 
 // The loop variable must not escape the loop.
 fn int main() {

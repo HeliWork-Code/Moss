@@ -1,7 +1,6 @@
 // moss.msh -- the Moss standard module.
 // It is written in Moss itself: everything here is built on the native
 // capabilities exposed by the built-in `core` module.
-moss 1000;
 
 pick head {
   core: @print_int, @print_bool, @print_str;

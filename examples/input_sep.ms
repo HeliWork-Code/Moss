@@ -1,7 +1,6 @@
 // The `@`-chain input style from the original draft:
 //   ms.in@b@","@c
 // is now written as a mention list of three arguments.
-moss 1000;
 
 pick head {
   core: @read_int_sep as input_sep;

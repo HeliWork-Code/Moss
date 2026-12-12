@@ -1,4 +1,3 @@
-moss 1000;
 
 pick head {
   core: @read_int as input;
