@@ -1,0 +1,21 @@
+moss 1000;
+
+syntax go {
+  match """__go ($from:expr ~ $to:expr) when ($filter:expr) $body:stmt""";
+  expand """{
+    int #start = $from;
+    int #end = $to;
+    for (int ex = #start; ex <= #end; ex = ex + 1) {
+      if ($filter) $body
+    }
+  }""";
+
+  match """__go ($from:expr ~ $to:expr) $body:stmt""";
+  expand """{
+    int #start = $from;
+    int #end = $to;
+    for (int ex = #start; ex <= #end; ex = ex + 1) {
+      $body
+    }
+  }""";
+}

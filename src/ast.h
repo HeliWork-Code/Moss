@@ -172,6 +172,13 @@ struct ModuleAst {
   std::string name;
   std::vector<PickEntry> picks;
   std::vector<std::unique_ptr<FuncDecl>> caps;
+  struct SyntaxRule {
+    std::string name;
+    std::string pattern;
+    std::string expansion;
+    int line = 0;
+  };
+  std::vector<SyntaxRule> syntaxRules;
 };
 
 struct StructField {

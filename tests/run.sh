@@ -89,4 +89,5 @@ done
 
 echo "----------------------------------------"
 echo "[$BACKEND] $pass passed, $fail failed"
-[ "$fail" -eq 0 ]
+[ "$fail" -eq 0 ] || exit 1
+bash "$ROOT/tests/syntax_templates.sh"

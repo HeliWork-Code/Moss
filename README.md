@@ -47,16 +47,32 @@ fn int main() {
 - **`ask` asks.** It prints an optional prompt and then reads:
   `ask "Age? " @age;`
 
-## Where Moss is headed
+## Experimental syntax templates
 
 Moss aims to become a "take what you need" language: not only capabilities,
-but eventually higher-level statement forms should be opt-in too. One design
-being explored is letting `.msh` modules define concise statement templates
-that expand into ordinary Moss code.
+but also higher-level statement forms. An experimental prototype lets `.msh`
+modules define concise statement templates that expand into ordinary Moss
+code. The first example is an imported `__go` loop:
 
-This syntax-template system is **not implemented yet**. The language grammar
-is still defined by the compiler, and the examples below describe the current
-language, not that future design.
+```moss
+pick head {
+  moss: @output as show;
+}
+
+pick syntax {
+  loops: @go;
+}
+
+__go (1 ~ 5) when (ex % 2 == 0) {
+  show @ex;
+}
+```
+
+Try it with `moss --experimental-syntax file.ms`. This is an experiment, not
+part of standard `1.0`; ordinary builds keep the existing language behavior.
+Template definitions use `syntax`, `match`, and `expand` declarations in
+`.msh` files. The prototype currently supports expression captures and
+braced statement bodies; its definition format may still change.
 
 ## Getting started
 

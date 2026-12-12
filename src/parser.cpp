@@ -39,11 +39,18 @@ class Parser {
     if (check(Tok::KwStruct))
       throw ParseError("structs are not supported in capability modules yet",
                        peek().line, peek().col);
-    while (check(Tok::KwCap)) mod.caps.push_back(parseCap());
-    if (!check(Tok::Eof))
-      throw ParseError(std::string("unexpected ") + tokName(peek().kind) +
-                           " (modules contain only 'pick' and 'cap')",
-                       peek().line, peek().col);
+    while (!check(Tok::Eof)) {
+      if (check(Tok::KwCap)) {
+        mod.caps.push_back(parseCap());
+      } else if (check(Tok::KwSyntax)) {
+        parseSyntax(mod);
+      } else {
+        throw ParseError(std::string("unexpected ") + tokName(peek().kind) +
+                             " (modules contain only 'pick', 'cap', and "
+                             "'syntax')",
+                         peek().line, peek().col);
+      }
+    }
     return mod;
   }
 
@@ -52,6 +59,36 @@ class Parser {
   bool moduleMode = false;
   size_t pos = 0;
   std::set<std::string> imports;  // capability aliases, for `verb arg;`
+
+  void parseSyntax(ModuleAst& mod) {
+    expect(Tok::KwSyntax, "'syntax'");
+    const Token& name = expect(Tok::Ident, "syntax template name");
+    expect(Tok::LBrace, "'{' after syntax template name");
+    while (!check(Tok::RBrace)) {
+      if (check(Tok::Eof)) error("unterminated syntax template");
+      const Token& matchToken = expect(Tok::KwMatch, "'match'");
+      const Token& pattern = expect(Tok::StrLit, "triple-quoted match pattern");
+      if (!pattern.rawString)
+        throw ParseError("syntax patterns must use triple-quoted strings",
+                         pattern.line, pattern.col);
+      expect(Tok::Semi, "';' after match pattern");
+      expect(Tok::KwExpand, "'expand'");
+      const Token& expansion =
+          expect(Tok::StrLit, "triple-quoted expansion template");
+      if (!expansion.rawString)
+        throw ParseError("syntax expansions must use triple-quoted strings",
+                         expansion.line, expansion.col);
+      expect(Tok::Semi, "';' after expansion template");
+
+      ModuleAst::SyntaxRule rule;
+      rule.name = name.text;
+      rule.pattern = pattern.text;
+      rule.expansion = expansion.text;
+      rule.line = matchToken.line;
+      mod.syntaxRules.push_back(std::move(rule));
+    }
+    expect(Tok::RBrace, "'}' after syntax template");
+  }
 
   const Token& peek(int n = 0) const {
     size_t i = pos + (size_t)n;

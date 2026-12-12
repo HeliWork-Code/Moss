@@ -18,6 +18,9 @@ const char* tokName(Tok k) {
     case Tok::KwStruct: return "struct";
     case Tok::KwArray: return "array";
     case Tok::KwConst: return "const";
+    case Tok::KwSyntax: return "syntax";
+    case Tok::KwMatch: return "match";
+    case Tok::KwExpand: return "expand";
     case Tok::KwIf: return "if";
     case Tok::KwElse: return "else";
     case Tok::KwWhile: return "while";
@@ -54,6 +57,8 @@ const char* tokName(Tok k) {
     case Tok::Tilde: return "~";
     case Tok::LBracket: return "[";
     case Tok::RBracket: return "]";
+    case Tok::Dollar: return "$";
+    case Tok::Hash: return "#";
     case Tok::Plus: return "+";
     case Tok::Minus: return "-";
     case Tok::Star: return "*";
@@ -114,6 +119,20 @@ struct Lexer {
 
   Token lexString() {
     int l = line, c = col;
+    if (peek(1) == '"' && peek(2) == '"') {
+      adv(); adv(); adv();
+      std::string out;
+      while (!eof() && !(peek() == '"' && peek(1) == '"' && peek(2) == '"')) {
+        out += peek();
+        adv();
+      }
+      if (eof()) throw LexError("unterminated triple-quoted template", l, c);
+      adv(); adv(); adv();
+      Token t = make(Tok::StrLit, l, c);
+      t.text = std::move(out);
+      t.rawString = true;
+      return t;
+    }
     adv();
     std::string out;
     for (;;) {
@@ -205,6 +224,9 @@ struct Lexer {
         else if (id == "struct") k = Tok::KwStruct;
         else if (id == "array") k = Tok::KwArray;
         else if (id == "const") k = Tok::KwConst;
+        else if (id == "syntax") k = Tok::KwSyntax;
+        else if (id == "match") k = Tok::KwMatch;
+        else if (id == "expand") k = Tok::KwExpand;
         else if (id == "if") k = Tok::KwIf;
         else if (id == "else") k = Tok::KwElse;
         else if (id == "while") k = Tok::KwWhile;
@@ -264,6 +286,8 @@ struct Lexer {
         case '~': toks.push_back(make(Tok::Tilde, l, c)); break;
         case '[': toks.push_back(make(Tok::LBracket, l, c)); break;
         case ']': toks.push_back(make(Tok::RBracket, l, c)); break;
+        case '$': toks.push_back(make(Tok::Dollar, l, c)); break;
+        case '#': toks.push_back(make(Tok::Hash, l, c)); break;
         default:
           throw LexError(std::string("unexpected character '") + ch + "'", l, c);
       }

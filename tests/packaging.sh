@@ -36,6 +36,8 @@ check "standalone hello" "Hello World from Moss!" "$("$TMP/hello.exe")"
 "$MOSS" pack "$ROOT/tests/input_sep.ms" -o "$TMP/sum.exe" > /dev/null
 check "standalone with input" "4" "$(echo "1,3" | "$TMP/sum.exe")"
 
+MOSS_TEST_PACKAGING=1 bash "$ROOT/tests/syntax_templates.sh"
+
 echo "----------------------------------------"
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
