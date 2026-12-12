@@ -4,8 +4,9 @@
 
 > a little lang,not so hard.enjoy this =).
 
-A small, statically typed language built around **capabilities**: nothing is
-built in except the ability to `pick` what you need.
+A small, statically typed language built around explicit choice: programs
+`pick` the capabilities they need instead of receiving a large implicit
+standard library.
 
 > Status: experimental. Compiler releases are `<year>.<train>.<minor>`; the
 > language standard is versioned separately (`1.0` is the first). `26.0.x` used
@@ -45,6 +46,17 @@ fn int main() {
   `read_int_sep @a @"," @b;` reads two numbers separated by a comma.
 - **`ask` asks.** It prints an optional prompt and then reads:
   `ask "Age? " @age;`
+
+## Where Moss is headed
+
+Moss aims to become a "take what you need" language: not only capabilities,
+but eventually higher-level statement forms should be opt-in too. One design
+being explored is letting `.msh` modules define concise statement templates
+that expand into ordinary Moss code.
+
+This syntax-template system is **not implemented yet**. The language grammar
+is still defined by the compiler, and the examples below describe the current
+language, not that future design.
 
 ## Getting started
 
