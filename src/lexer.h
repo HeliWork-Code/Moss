@@ -3,7 +3,6 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
-
 struct LexError : std::runtime_error {
   int line, col;
   LexError(const std::string& msg, int line, int col);
