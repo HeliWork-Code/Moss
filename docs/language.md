@@ -10,6 +10,9 @@ version declaration; they use the language standard implemented by the
 compiler. Moss currently has one standard, `1.0`; older `moss 1000;` version
 lines are no longer accepted.
 
+Experimental statement templates may capture identifiers with `$name:ident`,
+expressions with `$name:expr`, and braced statements with `$name:stmt`.
+
 ## Lexical structure
 
 - Comments: `// line` and `/* block */`.

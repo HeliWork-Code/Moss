@@ -32,6 +32,11 @@ and `26.0.3` was its last release. The full policy is in
 
 ## [26.1.0] — unreleased
 
+### Added
+
+- Experimental `for i in start~end` statement templates can lower integer-range
+  loops from `.msh` while the compiler-integrated `for` forms remain available.
+
 ### Changed
 
 - Removed the obsolete `moss 1000;` source header; programs and modules use the

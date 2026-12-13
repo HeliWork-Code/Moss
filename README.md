@@ -72,7 +72,21 @@ Try it with `moss --experimental-syntax file.ms`. This is an experiment, not
 part of standard `1.0`; ordinary builds keep the existing language behavior.
 Template definitions use `syntax`, `match`, and `expand` declarations in
 `.msh` files. The prototype currently supports expression captures and
-braced statement bodies; its definition format may still change.
+braced statement bodies; its definition format may still change. The same
+mechanism can opt into a module-defined integer-range loop:
+
+```moss
+pick syntax {
+  loops: @range_for;
+}
+
+for i in 1~5 {
+  show @i;
+}
+```
+
+In this example, `range_for` expands the loop using ordinary Moss constructs.
+Other `for` forms remain compiler-integrated.
 
 ## Getting started
 

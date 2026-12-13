@@ -29,7 +29,7 @@ const char kTrailer[8] = {'M', 'O', 'S', 'S', 'B', 'C', '0', '1'};
 void usage(const char* argv0) {
   std::printf(
       "moss - the Moss capability language\n"
-      "made from HeliWork:)"
+      "a little lang."
       "\n"
       "usage:\n"
       "  %s <file.ms> [args...]        compile and run\n"

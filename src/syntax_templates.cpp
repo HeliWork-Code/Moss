@@ -15,7 +15,7 @@
 namespace {
 
 struct Capture {
-  enum class Kind { Expr, Stmt };
+  enum class Kind { Expr, Stmt, Ident };
   std::string name;
   Kind kind;
 };
@@ -79,8 +79,11 @@ std::vector<PatternPart> compilePattern(const std::string& source, int line) {
         part.hole.kind = Capture::Kind::Expr;
       } else if (tokens[i + 3].text == "stmt") {
         part.hole.kind = Capture::Kind::Stmt;
+      } else if (tokens[i + 3].text == "ident") {
+        part.hole.kind = Capture::Kind::Ident;
       } else {
-        syntaxError(tokens[i + 3], "capture kind must be 'expr' or 'stmt'");
+        syntaxError(tokens[i + 3],
+                    "capture kind must be 'expr', 'stmt' or 'ident'");
       }
       if (!names.insert(part.hole.name).second)
         syntaxError(tokens[i + 1], "duplicate template capture '" +
@@ -126,6 +129,10 @@ std::vector<size_t> captureEnds(const std::vector<Token>& input, size_t pos,
                                 size_t end, Capture::Kind kind) {
   std::vector<size_t> ends;
   if (pos >= end) return ends;
+  if (kind == Capture::Kind::Ident) {
+    if (input[pos].kind == Tok::Ident) ends.push_back(pos + 1);
+    return ends;
+  }
   if (kind == Capture::Kind::Stmt) {
     if (input[pos].kind != Tok::LBrace) return ends;
     size_t close = 0;
@@ -136,6 +143,13 @@ std::vector<size_t> captureEnds(const std::vector<Token>& input, size_t pos,
   int parens = 0, braces = 0, brackets = 0;
   for (size_t i = pos; i < end; ++i) {
     Tok k = input[i].kind;
+    if (k == Tok::Tilde && parens == 0 && braces == 0 && brackets == 0)
+      break;
+    if (k == Tok::Semi && parens == 0 && braces == 0 && brackets == 0)
+      break;
+    if (k == Tok::LBrace && i > pos && parens == 0 && braces == 0 &&
+        brackets == 0)
+      break;
     if (k == Tok::LParen) ++parens;
     else if (k == Tok::RParen) {
       if (parens == 0) break;
@@ -231,10 +245,6 @@ std::vector<Token> stripSyntaxPicks(const std::vector<Token>& source,
   size_t end = source.size();
   if (end && source.back().kind == Tok::Eof) --end;
   size_t pos = 0;
-  if (pos + 2 < end && source[pos].kind == Tok::Ident &&
-      source[pos].text == "moss" && source[pos + 1].kind == Tok::IntLit &&
-      source[pos + 2].kind == Tok::Semi)
-    pos += 3;
 
   std::vector<bool> remove(end, false);
   while (pos < end && source[pos].kind == Tok::KwPick) {

@@ -45,6 +45,8 @@ run_case filtered filtered.ms filtered.expected
 run_case plain plain.ms plain.expected
 run_case nested nested.ms nested.expected
 run_case bounds bounds.ms bounds.expected
+run_case range_for range_for.ms range_for.expected
+run_case range_fallback range_fallback.ms range_fallback.expected
 
 if "$MOSS" --experimental-syntax "$DIR/missing_import.ms" \
     > "$TMP/out" 2> "$TMP/err"; then
@@ -88,6 +90,27 @@ if [ "${MOSS_TEST_PACKAGING:-0}" = 1 ]; then
     pass=$((pass + 1))
   else
     echo "FAIL syntax packaged executable: $(head -1 "$TMP/err")"
+    fail=$((fail + 1))
+  fi
+
+  range_expected="$(tr -d '\r' < "$DIR/range_for.expected")"
+  if "$MOSS" --experimental-syntax -c "$DIR/range_for.ms" \
+      -o "$TMP/range-for.mbc" > "$TMP/out" 2> "$TMP/err" &&
+      [ "$("$MOSS" run "$TMP/range-for.mbc")" = "$range_expected" ]; then
+    echo "ok   syntax range bytecode round-trip"
+    pass=$((pass + 1))
+  else
+    echo "FAIL syntax range bytecode round-trip: $(head -1 "$TMP/err")"
+    fail=$((fail + 1))
+  fi
+
+  if "$MOSS" --experimental-syntax pack "$DIR/range_for.ms" \
+      -o "$TMP/range-for-packed.exe" > "$TMP/out" 2> "$TMP/err" &&
+      [ "$("$TMP/range-for-packed.exe")" = "$range_expected" ]; then
+    echo "ok   syntax range packaged executable"
+    pass=$((pass + 1))
+  else
+    echo "FAIL syntax range packaged executable: $(head -1 "$TMP/err")"
     fail=$((fail + 1))
   fi
 fi

@@ -18,3 +18,12 @@ syntax go {
     }
   }""";
 }
+
+syntax range_for {
+  match """for $var:ident in $from:expr ~ $to:expr $body:stmt""";
+  expand """{
+    int #start = $from;
+    int #end = $to;
+    for (int $var = #start; $var <= #end; $var = $var + 1) $body
+  }""";
+}
