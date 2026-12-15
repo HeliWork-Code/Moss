@@ -71,9 +71,9 @@ __go (1 ~ 5) when (ex % 2 == 0) {
 Try it with `moss --experimental-syntax file.ms`. This is an experiment, not
 part of standard `1.0`; ordinary builds keep the existing language behavior.
 Template definitions use `syntax`, `match`, and `expand` declarations in
-`.msh` files. The prototype currently supports expression captures and
-braced statement bodies; its definition format may still change. The same
-mechanism can opt into a module-defined integer-range loop:
+`.msh` files. The prototype currently supports identifier and expression
+captures and braced statement bodies; its definition format may still
+change. The same mechanism can opt into a module-defined integer-range loop:
 
 ```moss
 pick syntax {
@@ -246,7 +246,12 @@ src/
   token.h lexer.*        lexer
   ast.*                  syntax tree
   parser.*               recursive-descent parser
-  loader.cpp             pick resolution, module loading, scopes
+  program.h              loaded program containers
+  loader.cpp             program assembly: structs, methods, scopes
+  module_paths.*         module file lookup
+  module_registry.*      module loading, pick resolution, cycles
+  core_module.*          built-in native `core` capabilities
+  syntax_templates.*     experimental `.msh` statement templates
   typeck.*               type checker and call resolution
   codegen.*              AST -> bytecode
   bytecode.*             instruction set, value representation
@@ -281,7 +286,7 @@ short-lived.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Copyright (c) 2026 HeliWork Studios.
+MPL-2.0 — see [LICENSE](LICENSE). Copyright (c) 2026 HeliWork Studios.
 
 ---
 
@@ -290,4 +295,4 @@ MIT — see [LICENSE](LICENSE). Copyright (c) 2026 HeliWork Studios.
 Moss 是一门围绕"能力"构建的静态类型小语言：语言核心什么都不会，除了 `pick`
 ——你挑什么能力，语言就有什么；没挑的东西根本不存在。`@` 表示"提及"，`ask`
 既能打印提示又能读入，结构体采用引用语义。编译器自带字节码虚拟机，并能把程序
-翻译成 C 再交给 gcc 生成真正的机器码。协议为 MIT。
+翻译成 C 再交给 gcc 生成真正的机器码。协议为 MPL 2.0。

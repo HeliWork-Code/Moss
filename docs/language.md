@@ -286,7 +286,7 @@ literals are rejected. `@` is optional but conventional.
 A compact EBNF; whitespace and comments are insignificant.
 
 ```
-program   := [ "moss" INT ";" ] pick* struct* function*
+program   := pick* struct* function*
 pick      := "pick" "head" "{" ( ident ":" cap ("," cap)* ";" )* "}"
 cap       := "@" ident [ "as" ident ]
 struct    := "struct" ident "{" ( type ident ";" | function )* "}" [";"]

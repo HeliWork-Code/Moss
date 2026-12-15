@@ -41,6 +41,7 @@ and `26.0.3` was its last release. The full policy is in
 
 - Removed the obsolete `moss 1000;` source header; programs and modules use the
   standard implemented by the compiler without a version declaration.
+- The project license changes from MIT to MPL-2.0.
 - Version numbering moves to `<year>.<train>.<minor>[.<hotfix>]` with the
   language standard tracked separately as `A.B.C` (this release ships standard
   `1.0`); `26.0.3` was the last release of the old scheme. See
