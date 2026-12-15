@@ -75,7 +75,8 @@ if [ "${MOSS_TEST_PACKAGING:-0}" = 1 ]; then
   expected_output="$(tr -d '\r' < "$DIR/filtered.expected")"
   if "$MOSS" --experimental-syntax -c "$DIR/filtered.ms" \
       -o "$TMP/filtered.mbc" > "$TMP/out" 2> "$TMP/err" &&
-      [ "$("$MOSS" run "$TMP/filtered.mbc")" = "$expected_output" ]; then
+      [ "$("$MOSS" run "$TMP/filtered.mbc" | tr -d '\r')" = \
+        "$expected_output" ]; then
     echo "ok   syntax bytecode round-trip"
     pass=$((pass + 1))
   else
@@ -85,7 +86,8 @@ if [ "${MOSS_TEST_PACKAGING:-0}" = 1 ]; then
 
   if "$MOSS" --experimental-syntax pack "$DIR/filtered.ms" \
       -o "$TMP/filtered-packed.exe" > "$TMP/out" 2> "$TMP/err" &&
-      [ "$("$TMP/filtered-packed.exe")" = "$expected_output" ]; then
+      [ "$("$TMP/filtered-packed.exe" | tr -d '\r')" = \
+        "$expected_output" ]; then
     echo "ok   syntax packaged executable"
     pass=$((pass + 1))
   else
@@ -96,7 +98,8 @@ if [ "${MOSS_TEST_PACKAGING:-0}" = 1 ]; then
   range_expected="$(tr -d '\r' < "$DIR/range_for.expected")"
   if "$MOSS" --experimental-syntax -c "$DIR/range_for.ms" \
       -o "$TMP/range-for.mbc" > "$TMP/out" 2> "$TMP/err" &&
-      [ "$("$MOSS" run "$TMP/range-for.mbc")" = "$range_expected" ]; then
+      [ "$("$MOSS" run "$TMP/range-for.mbc" | tr -d '\r')" = \
+        "$range_expected" ]; then
     echo "ok   syntax range bytecode round-trip"
     pass=$((pass + 1))
   else
@@ -106,7 +109,8 @@ if [ "${MOSS_TEST_PACKAGING:-0}" = 1 ]; then
 
   if "$MOSS" --experimental-syntax pack "$DIR/range_for.ms" \
       -o "$TMP/range-for-packed.exe" > "$TMP/out" 2> "$TMP/err" &&
-      [ "$("$TMP/range-for-packed.exe")" = "$range_expected" ]; then
+      [ "$("$TMP/range-for-packed.exe" | tr -d '\r')" = \
+        "$range_expected" ]; then
     echo "ok   syntax range packaged executable"
     pass=$((pass + 1))
   else
