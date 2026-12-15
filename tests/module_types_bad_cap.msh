@@ -1,0 +1,7 @@
+pick head {
+  core: @print_int;
+}
+
+cap use(Point p): void {
+  print_int(p.x);
+}

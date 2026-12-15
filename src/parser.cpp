@@ -15,7 +15,7 @@ class Parser {
 
   FileAst parseFile() {
     FileAst file;
-    while (check(Tok::KwPick)) parsePickBlock(file.picks);
+    while (check(Tok::KwPick)) parsePickBlock(file.picks, isTypePick());
     if (moduleMode)
       throw ParseError("capability module must use 'cap', not 'fn'",
                        peek().line, peek().col);
@@ -33,19 +33,18 @@ class Parser {
   ModuleAst parseModuleFile(const std::string& name) {
     ModuleAst mod;
     mod.name = name;
-    while (check(Tok::KwPick)) parsePickBlock(mod.picks);
-    if (check(Tok::KwStruct))
-      throw ParseError("structs are not supported in capability modules yet",
-                       peek().line, peek().col);
+    while (check(Tok::KwPick)) parsePickBlock(mod.picks, isTypePick());
     while (!check(Tok::Eof)) {
-      if (check(Tok::KwCap)) {
+      if (check(Tok::KwStruct)) {
+        mod.structs.push_back(parseStruct());
+      } else if (check(Tok::KwCap)) {
         mod.caps.push_back(parseCap());
       } else if (check(Tok::KwSyntax)) {
         parseSyntax(mod);
       } else {
         throw ParseError(std::string("unexpected ") + tokName(peek().kind) +
-                             " (modules contain only 'pick', 'cap', and "
-                             "'syntax')",
+                             " (modules contain only 'pick', 'struct', 'cap', "
+                             "and 'syntax')",
                          peek().line, peek().col);
       }
     }
@@ -138,9 +137,19 @@ class Parser {
     }
   }
 
-  void parsePickBlock(std::vector<PickEntry>& out) {
+  bool isTypePick() const {
+    return peek(1).kind == Tok::Ident && peek(1).text == "types";
+  }
+
+  void parsePickBlock(std::vector<PickEntry>& out, bool typeBlock) {
     expect(Tok::KwPick, "'pick'");
-    expect(Tok::KwHead, "'head' after 'pick'");
+    if (typeBlock) {
+      if (!(check(Tok::Ident) && peek().text == "types"))
+        error("expected 'types' after 'pick'");
+      advance();
+    } else {
+      expect(Tok::KwHead, "'head' after 'pick'");
+    }
     expect(Tok::LBrace, "'{'");
     while (!check(Tok::RBrace)) {
       if (check(Tok::Eof)) error("unterminated pick block");
@@ -154,8 +163,9 @@ class Parser {
         e.capName = cap.text;
         e.alias = cap.text;
         e.line = at.line;
+        e.isType = typeBlock;
         if (match(Tok::KwAs)) e.alias = expect(Tok::Ident, "alias name").text;
-        imports.insert(e.alias);
+        if (!typeBlock) imports.insert(e.alias);
         out.push_back(std::move(e));
         if (!match(Tok::Comma)) break;
       }
@@ -599,6 +609,56 @@ class Parser {
       f.type = parseType();
       f.line = peek().line;
       f.name = expect(Tok::Ident, "field name").text;
+      if (check(Tok::LBracket)) {
+        const Token& open = advance();
+        if (!f.type.isArray())
+          throw ParseError(
+              "only array fields may declare a length or capacity range",
+              open.line, open.col);
+        f.hasRange = true;
+        auto parseBound = [&](const char* what) -> long long {
+          bool negative = false;
+          if (match(Tok::Minus)) negative = true;
+          if (!check(Tok::IntLit))
+            error(std::string("array field ") + what +
+                  " must be an integer literal");
+          long long value = advance().intVal;
+          return negative ? -value : value;
+        };
+        long long initial = 0;
+        long long maximum = 0;
+        bool hasMaximum = false;
+        if (match(Tok::Tilde)) {
+          if (!check(Tok::RBracket)) {
+            maximum = parseBound("capacity");
+            hasMaximum = true;
+          }
+        } else {
+          initial = parseBound("length");
+          if (match(Tok::Tilde)) {
+            if (!check(Tok::RBracket)) {
+              maximum = parseBound("capacity");
+              hasMaximum = true;
+            }
+          } else {
+            maximum = initial;
+            hasMaximum = true;
+          }
+        }
+        expect(Tok::RBracket, "']'");
+        if (initial < 0)
+          throw ParseError("array field length must not be negative",
+                           open.line, open.col);
+        if (hasMaximum && maximum < 0)
+          throw ParseError("array field capacity must not be negative",
+                           open.line, open.col);
+        if (hasMaximum && maximum < initial)
+          throw ParseError(
+              "array field capacity must not be smaller than its initial length",
+              open.line, open.col);
+        f.arrayLen = initial;
+        f.arrayMax = hasMaximum ? maximum : -1;
+      }
       expect(Tok::Semi, "';' after a field");
       sd->fields.push_back(std::move(f));
     }

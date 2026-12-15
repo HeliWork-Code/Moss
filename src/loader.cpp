@@ -1,6 +1,7 @@
 #include "program.h"
 
 #include "module_registry.h"
+#include "type_scope.h"
 
 #include <set>
 #include <utility>
@@ -18,6 +19,15 @@ class Loader {
   LoadedProgram load(FileAst mainFile) {
     registry.installCore();
     installStructs(mainFile);
+
+    // Resolve main-file type spellings before functions are moved into the
+    // program. Main-file structs keep their plain names; module structs are
+    // imported under an explicit alias with a canonical module::Name identity.
+    TypeScope mainTypes;
+    for (const auto& sd : prog.structs) mainTypes[sd->name] = sd.get();
+    registry.importTypesInto(mainTypes, mainFile.picks, "the main file");
+    for (auto& sd : prog.structs) resolveStructTypes(*sd, mainTypes);
+    for (auto& fn : mainFile.functions) resolveFunctionTypes(*fn, mainTypes);
 
     std::vector<const FuncDecl*> mainFns;
     for (auto& up : mainFile.functions) {
@@ -47,19 +57,24 @@ class Loader {
     mainFn->isMain = true;
     prog.mainFn = mainFn;
 
+    // Module capabilities, structs, and scopes join the program before the
+    // shared method-flattening pass below.
+    registry.transferTo(prog);
+
     // Methods become ordinary functions whose first parameter is `self`.
     for (auto& sd : prog.structs) {
+      const std::string canonical = canonicalStructName(*sd);
       for (auto& m : sd->methods) {
-        m->module = "";
-        m->methodOf = sd->name;
-        m->scope = &mainScope;
+        m->module = sd->module;
+        m->methodOf = canonical;
+        if (sd->module.empty()) m->scope = &mainScope;
         m->params.insert(m->params.begin(),
-                         Param{"self", Type::ofStruct(sd->name), false});
-        if (prog.methods[sd->name].count(m->name))
+                         Param{"self", Type::ofStruct(canonical), false});
+        if (prog.methods[canonical].count(m->name))
           throw LoadError("duplicate method '" + m->name + "' in struct '" +
-                              sd->name + "'",
+                              canonical + "'",
                           m->line);
-        prog.methods[sd->name][m->name] = m.get();
+        prog.methods[canonical][m->name] = m.get();
         prog.bodies.push_back(m.get());
         prog.functions.push_back(std::move(m));
       }
@@ -67,9 +82,6 @@ class Loader {
     }
     for (const FuncDecl* f : mainFns) prog.bodies.push_back(f);
 
-    // Module capabilities join the program last: the registry owns them until
-    // now, including the native `core` ones.
-    registry.transferTo(prog);
     return std::move(prog);
   }
 

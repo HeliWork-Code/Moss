@@ -1,0 +1,35 @@
+pick head {
+  core: @print_int, @len, @grow, @shrink;
+}
+
+struct Point {
+  int x;
+  int y;
+  array int slots[8~16];
+
+  fn int sum() {
+    return x + y;
+  }
+
+  fn int slots_len() {
+    return len(slots);
+  }
+}
+
+struct Box {
+  Point origin;
+  array int data[2];
+}
+
+cap make_point(): Point {
+  Point p;
+  p.x = 3;
+  p.y = 4;
+  return p;
+}
+
+cap make_box(): Box {
+  Box b;
+  b.origin.x = 5;
+  return b;
+}

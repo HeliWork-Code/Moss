@@ -15,7 +15,8 @@ const char* typeName(const Type& t) {
     case TypeKind::Bool: return "bool";
     case TypeKind::Str: return "string";
     case TypeKind::Void: return "void";
-    case TypeKind::Struct: return t.sname.c_str();
+    case TypeKind::Struct:
+      return t.display.empty() ? t.sname.c_str() : t.display.c_str();
     case TypeKind::Array: return t.sname.c_str();
     case TypeKind::Error: return "<error>";
   }

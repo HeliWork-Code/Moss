@@ -89,6 +89,8 @@ struct BytecodeFn {
 struct FieldLayout {
   uint8_t kind = 0;    // 0 int, 1 bool, 2 string, 3 struct, 4 array
   int32_t extra = -1;  // kind 3: the struct index; kind 4: the element kind
+  int64_t arrayLen = 0;  // kind 4: initial length of a fresh array field
+  int64_t arrayMax = -1; // kind 4: capacity limit (-1 = unbounded)
 };
 
 struct StructInfo {

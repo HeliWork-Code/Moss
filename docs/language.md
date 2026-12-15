@@ -30,7 +30,7 @@ expressions with `$name:expr`, and braced statements with `$name:stmt`.
 | `bool` | `true` / `false` |
 | `string` | immutable byte string; `+` concatenates, `==` / `!=` compare |
 | `void` | only as a function result |
-| `Point`, `...` | a struct declared in this file |
+| `Point`, `...` | a struct declared in this file or picked from a module |
 | `array T` | an array of `T`; `T` may be `int`, `bool` or `string` |
 There are no implicit conversions: `int` and `bool` never mix, and an `int`
 expression cannot be used as a condition.
@@ -194,10 +194,25 @@ struct Point {
 }
 ```
 
-- Structs are declared in the main file (not in `.msh` modules yet).
+- Structs may be declared in the main file or in a `.msh` module. A module
+  struct is visible inside its module; another file imports its name with
+  `pick types` (see [Types from modules](#types-from-modules)). Struct identity
+  includes the declaring module, so two modules may both declare `Point`.
 - Fields may be `int`, `bool`, `string`, another struct, or an array of
   `int`/`bool`/`string`. An array field starts as a fresh empty array, which
-  `grow` can extend; a struct field starts as a fresh zeroed object.
+  `grow` can extend; a struct field starts as a fresh zeroed object. An array
+  field may also declare its own length/capacity range:
+
+  ```moss
+  struct Buffer {
+    array int slots[8~16];  // initial length 8, may grow up to 16
+    array int fixed[4];     // fixed length 4
+    array int raw;          // empty, unbounded (the previous behavior)
+  }
+  ```
+
+  Field bounds must be non-negative integer literals; the initial length may
+  not exceed the maximum.
 - A struct may not contain itself, directly or through other fields.
 - Methods are declared with `fn` inside the body. Their implicit first
   parameter is `self`; fields are directly visible inside a method.
@@ -257,6 +272,33 @@ pick head {
   directory's `lib/`, or in the executable's `lib/` (in that order).
 - Importing the same name twice is an error.
 
+### Types from modules
+
+A `.msh` module may declare `struct` types alongside its capabilities. A type
+is visible inside its declaring module; another file imports the name
+explicitly with `pick types`:
+
+```moss
+pick types {
+  shapes: @Point as Pt;
+}
+
+Pt p;      // uses shapes:Point
+```
+
+- `pick types` takes the same `module: @Name [as alias]` entries as
+  `pick head`. Type and capability names are separate namespaces.
+- Picking a capability does not import the type names in its signature. A
+  returned value can still be used through fields and methods, but declaring a
+  variable, parameter or field of that type requires picking its name.
+- Methods declared in a module struct come with the type; they are not picked
+  separately.
+- A module's type scope contains its own structs and the types it picks.
+  Duplicate names in one scope are errors.
+- Type identity includes the declaring module, so two modules may both declare
+  `Point`. A file importing both must give them distinct aliases.
+- Arrays still cannot hold structs.
+
 ### Verb calls
 
 If a statement starts with an imported capability name and the next token is
@@ -287,9 +329,12 @@ A compact EBNF; whitespace and comments are insignificant.
 
 ```
 program   := pick* struct* function*
-pick      := "pick" "head" "{" ( ident ":" cap ("," cap)* ";" )* "}"
+pick      := pick_head | pick_types
+pick_head := "pick" "head" "{" ( ident ":" cap ("," cap)* ";" )* "}"
+pick_types:= "pick" "types" "{" ( ident ":" cap ("," cap)* ";" )* "}"
 cap       := "@" ident [ "as" ident ]
-struct    := "struct" ident "{" ( type ident ";" | function )* "}" [";"]
+field     := type ident [ "[" length "]" ] ";"  (* brackets only on array fields *)
+struct    := "struct" ident "{" ( field | function )* "}" [";"]
 function  := "fn" type ident "(" [ "args" ] params ")" block
 params    := [ param ("," param)* ]
 param     := [ "mut" ] type ident
@@ -333,4 +378,6 @@ length    := [expr] ["~" [expr]]
 ## Bytecode files
 
 `.mbc` files carry a format version. 26.0.3 writes version 3; files from
-26.0.2 and earlier are rejected with `unsupported bytecode version`.
+26.0.2 and earlier are rejected with `unsupported bytecode version`. From
+26.1.0 on, the format version is 4: array-field layouts carry their initial
+length and capacity, so files from 26.0.3 and earlier are rejected.

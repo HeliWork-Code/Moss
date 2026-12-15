@@ -35,7 +35,7 @@ Value VM::defaultField(const FieldLayout& f) {
     case 1: return Value::bool_(false);
     case 2: return Value::str("");
     case 3: return newObject(f.extra);        // a fresh zeroed struct
-    case 4: return newArray(f.extra, -1, 0);  // a fresh empty array
+    case 4: return newArray(f.extra, f.arrayMax, f.arrayLen);
     default: return Value::int_(0);
   }
 }

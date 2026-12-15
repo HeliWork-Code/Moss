@@ -181,7 +181,9 @@ fn int main() {
 
 Structs are references too: `q = p` makes both names point at the same
 object. Fields may be `int`, `bool`, `string`, another struct, or an array of
-`int`/`bool`/`string`; an array field starts empty and can be grown.
+`int`/`bool`/`string`; an array field starts empty and can be grown, or can
+declare its own range such as `array int slots[8~16];`. Structs can also be
+declared in a `.msh` module and imported with `pick types`.
 
 ## 7. Building executables
 

@@ -1,4 +1,5 @@
 #include "c_backend.h"
+#include "type_scope.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -8,6 +9,28 @@
 extern const char* const kRuntimePrelude;
 
 namespace {
+
+std::string hexEncode(const std::string& s) {
+  static const char digits[] = "0123456789abcdef";
+  std::string out;
+  out.reserve(s.size() * 2);
+  for (unsigned char c : s) {
+    out.push_back(digits[c >> 4]);
+    out.push_back(digits[c & 15]);
+  }
+  return out;
+}
+
+// C identifiers cannot contain the `::` used by canonical module type names,
+// and two modules may declare the same source name. Encode the canonical name
+// injectively so generated C stays collision-free.
+std::string cStructId(const std::string& canonical) { return hexEncode(canonical); }
+std::string cStructName(const std::string& canonical) {
+  return "S_" + cStructId(canonical);
+}
+std::string cStructCtor(const std::string& canonical) {
+  return "moss_new_" + cStructId(canonical);
+}
 
 std::string arrayBase(Type t) {
   if (t.elem && t.elem->kind == TypeKind::Bool) return "moss_arr_bool";
@@ -21,7 +44,7 @@ std::string ctype(Type t) {
     case TypeKind::Bool: return "bool";
     case TypeKind::Str: return "moss_str";
     case TypeKind::Void: return "void";
-    case TypeKind::Struct: return "S_" + t.sname + "*";
+    case TypeKind::Struct: return cStructName(t.sname) + "*";
     case TypeKind::Array: return arrayBase(t) + "*";
     default: return "void";
   }
@@ -32,7 +55,7 @@ std::string zeroValue(Type t) {
     case TypeKind::Int: return "0";
     case TypeKind::Bool: return "false";
     case TypeKind::Str: return "moss_str_make(\"\", 0)";
-    case TypeKind::Struct: return "moss_new_" + t.sname + "()";
+    case TypeKind::Struct: return cStructCtor(t.sname) + "()";
     case TypeKind::Array: return arrayBase(t) + "_new(0, -1)";
     default: return "0";
   }
@@ -44,7 +67,7 @@ std::string typeCode(Type t) {
     case TypeKind::Bool: return "b";
     case TypeKind::Str: return "s";
     case TypeKind::Void: return "v";
-    case TypeKind::Struct: return "S" + t.sname;
+    case TypeKind::Struct: return "S" + cStructId(t.sname);
     case TypeKind::Array:
       return "A" + (t.elem ? typeCode(*t.elem) : std::string("e"));
     default: return "e";
@@ -85,21 +108,26 @@ class CEmitter {
     out << kRuntimePrelude << "\n";
 
     // Forward declarations first: a struct may hold another struct.
-    for (const auto& sd : prog.structs)
-      out << "typedef struct S_" << sd->name << " S_" << sd->name << ";\n";
-    out << "\n";
-
     for (const auto& sd : prog.structs) {
-      out << "typedef struct S_" << sd->name << " {";
-      for (const StructField& f : sd->fields)
-        out << " " << ctype(f.type) << " f_" << f.name << ";";
-      out << " } S_" << sd->name << ";\n";
+      const std::string name = cStructName(canonicalStructName(*sd));
+      out << "typedef struct " << name << " " << name << ";\n";
     }
     out << "\n";
 
-    for (const auto& sd : prog.structs)
-      out << "static S_" << sd->name << "* moss_new_" << sd->name
-          << "(void);\n";
+    for (const auto& sd : prog.structs) {
+      const std::string name = cStructName(canonicalStructName(*sd));
+      out << "typedef struct " << name << " {";
+      for (const StructField& f : sd->fields)
+        out << " " << ctype(f.type) << " f_" << f.name << ";";
+      out << " } " << name << ";\n";
+    }
+    out << "\n";
+
+    for (const auto& sd : prog.structs) {
+      const std::string canonical = canonicalStructName(*sd);
+      out << "static " << cStructName(canonical) << "* "
+          << cStructCtor(canonical) << "(void);\n";
+    }
     out << "\n";
     for (const auto& sd : prog.structs) emitCtor(*sd);
 
@@ -122,18 +150,23 @@ class CEmitter {
   // a fresh object, every array field a fresh empty array. This mirrors what
   // the VM's NewObj does, so both backends behave the same.
   void emitCtor(const StructDecl& sd) {
-    out << "static S_" << sd.name << "* moss_new_" << sd.name << "(void) {\n";
-    out << "  S_" << sd.name << "* p = (S_" << sd.name
-        << "*)calloc(1, sizeof(S_" << sd.name << "));\n";
+    const std::string canonical = canonicalStructName(sd);
+    const std::string name = cStructName(canonical);
+    out << "static " << name << "* " << cStructCtor(canonical) << "(void) {\n";
+    out << "  " << name << "* p = (" << name << "*)calloc(1, sizeof("
+        << name << "));\n";
     out << "  if (!p) moss_panic(\"out of memory\");\n";
     for (const StructField& f : sd.fields)
-      out << "  p->f_" << f.name << " = " << fieldDefault(f.type) << ";\n";
+      out << "  p->f_" << f.name << " = " << fieldDefault(f) << ";\n";
     out << "  return p;\n}\n\n";
   }
 
-  static std::string fieldDefault(Type t) {
-    if (t.kind == TypeKind::Struct) return "moss_new_" + t.sname + "()";
-    if (t.kind == TypeKind::Array) return arrayBase(t) + "_new(0, -1)";
+  static std::string fieldDefault(const StructField& field) {
+    const Type& t = field.type;
+    if (t.kind == TypeKind::Struct) return cStructCtor(t.sname) + "()";
+    if (t.kind == TypeKind::Array)
+      return arrayBase(t) + "_new(" + std::to_string(field.arrayLen) + ", " +
+             std::to_string(field.arrayMax) + ")";
     return zeroValue(t);
   }
 
@@ -147,7 +180,8 @@ class CEmitter {
       std::string n = "m_";
       n += f->module.empty() ? "self" : f->module;
       n += "__";
-      n += f->methodOf.empty() ? f->name : f->methodOf + "_" + f->name;
+      n += f->methodOf.empty() ? f->name
+                               : cStructId(f->methodOf) + "_" + f->name;
       n += "__";
       if (f->params.empty()) n += "v";
       for (const Param& p : f->params) {

@@ -35,3 +35,9 @@ Library authors must be able to define **types**, not just functions:
 Openness is not "no rules". The smaller and more precise the core is, the more
 the libraries can do without asking permission. `core` stays the author's
 responsibility; everything above it is fair game for anyone.
+
+## Status
+
+Module-declared structs and array fields with declared capacity ranges are
+implemented in the `26.1.0` line. Arrays of user-defined types and generic
+types are still future work.

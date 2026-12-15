@@ -1,4 +1,5 @@
 #include "typeck.h"
+#include "type_scope.h"
 #include <unordered_map>
 #include <vector>
 
@@ -176,7 +177,8 @@ class Checker {
         }
         if (f.type.kind == TypeKind::Struct &&
             !p.structMap.count(f.type.sname))
-          error(f.line, "unknown struct '" + f.type.sname + "'");
+          error(f.line,
+                "unknown struct '" + std::string(typeName(f.type)) + "'");
       }
     }
     std::unordered_map<std::string, int> state;  // 1 visiting, 2 done
@@ -185,16 +187,16 @@ class Checker {
 
   void visitStruct(const StructDecl& sd,
                    std::unordered_map<std::string, int>& state) {
-    int& st = state[sd.name];
+    int& st = state[canonicalStructName(sd)];
     if (st == 2) return;
     st = 1;
     for (const StructField& f : sd.fields) {
       if (f.type.kind != TypeKind::Struct) continue;
       auto it = prog->structMap.find(f.type.sname);
       if (it == prog->structMap.end()) continue;  // reported already
-      int& next = state[it->second->name];
+      int& next = state[canonicalStructName(*it->second)];
       if (next == 1)
-        error(f.line, "struct '" + sd.name +
+        error(f.line, "struct '" + canonicalStructName(sd) +
                           "' contains itself through field '" + f.name + "'");
       if (next == 0) visitStruct(*it->second, state);
     }
@@ -577,10 +579,12 @@ class Checker {
                         typeName(recv));
     auto sit = prog->methods.find(recv.sname);
     if (sit == prog->methods.end())
-      error(e.line, "struct '" + recv.sname + "' has no method '" + e.name + "'");
+      error(e.line, "struct '" + std::string(typeName(recv)) +
+                        "' has no method '" + e.name + "'");
     auto mit = sit->second.find(e.name);
     if (mit == sit->second.end())
-      error(e.line, "struct '" + recv.sname + "' has no method '" + e.name + "'");
+      error(e.line, "struct '" + std::string(typeName(recv)) +
+                        "' has no method '" + e.name + "'");
     const FuncDecl* m = mit->second;
     if (e.args.size() + 1 != m->params.size())
       error(e.line, "method '" + e.name + "' expects " +
@@ -604,10 +608,11 @@ class Checker {
                         typeName(base));
     auto it = prog->structMap.find(base.sname);
     if (it == prog->structMap.end())
-      error(e.line, "unknown struct '" + base.sname + "'");
+      error(e.line, "unknown struct '" + std::string(typeName(base)) + "'");
     for (const StructField& f : it->second->fields)
       if (f.name == e.name) return f.type;
-    error(e.line, "struct '" + base.sname + "' has no field '" + e.name + "'");
+    error(e.line, "struct '" + std::string(typeName(base)) +
+                      "' has no field '" + e.name + "'");
   }
 
   Type checkCall(Expr& e) {

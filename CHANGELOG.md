@@ -36,6 +36,13 @@ and `26.0.3` was its last release. The full policy is in
 
 - Experimental `for i in start~end` statement templates can lower integer-range
   loops from `.msh` while the compiler-integrated `for` forms remain available.
+- Module-defined `struct` types: a `.msh` module may declare structs, and
+  another file imports a type name with
+  `pick types { module: @Point as Pt; }`. Type identity includes the declaring
+  module, so two modules may both declare `Point`.
+- Array fields may declare a length/capacity range, such as
+  `array int slots[8~16];`. A fresh struct object builds each array field with
+  the declared initial length and maximum.
 
 ### Changed
 
@@ -49,6 +56,8 @@ and `26.0.3` was its last release. The full policy is in
 - The compiler stops owning what a library can own: user-defined types start
   moving into modules, with fields that carry their own capacity range. See
   [docs/openness.md](docs/openness.md).
+- The `.mbc` container version is 4. Array-field layouts carry their initial
+  length and capacity, so bytecode from 26.0.3 and earlier is rejected.
 
 ## [26.0.3] — 2026-11-28
 

@@ -1,0 +1,7 @@
+pick head {
+  core: @print_int;
+}
+
+struct Holder {
+  Point p;
+}

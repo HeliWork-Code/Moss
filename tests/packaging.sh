@@ -36,6 +36,30 @@ check "standalone hello" "Hello World from Moss!" "$("$TMP/hello.exe")"
 "$MOSS" pack "$ROOT/tests/input_sep.ms" -o "$TMP/sum.exe" > /dev/null
 check "standalone with input" "4" "$(echo "1,3" | "$TMP/sum.exe")"
 
+# 4. Module-defined struct types survive bytecode round-trip and packaging.
+module_expected="$(tr -d '\r' < "$ROOT/tests/module_types.expected")"
+if "$MOSS" -c "$ROOT/tests/module_types.ms" -o "$TMP/module-types.mbc" \
+    > /dev/null 2> "$TMP/err" &&
+    [ "$("$MOSS" run "$TMP/module-types.mbc" | tr -d '\r')" = \
+      "$module_expected" ]; then
+  echo "ok   module types bytecode round-trip"
+  pass=$((pass + 1))
+else
+  echo "FAIL module types bytecode round-trip: $(head -1 "$TMP/err")"
+  fail=$((fail + 1))
+fi
+
+if "$MOSS" pack "$ROOT/tests/module_types.ms" \
+    -o "$TMP/module-types-packed.exe" > /dev/null 2> "$TMP/err" &&
+    [ "$("$TMP/module-types-packed.exe" | tr -d '\r')" = \
+      "$module_expected" ]; then
+  echo "ok   module types packaged executable"
+  pass=$((pass + 1))
+else
+  echo "FAIL module types packaged executable: $(head -1 "$TMP/err")"
+  fail=$((fail + 1))
+fi
+
 MOSS_TEST_PACKAGING=1 bash "$ROOT/tests/syntax_templates.sh"
 
 echo "----------------------------------------"

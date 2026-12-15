@@ -1,0 +1,14 @@
+pick head {
+  core: @print_int;
+}
+
+struct Point {
+  int x;
+  fn int value() { return x; }
+}
+
+cap make(): Point {
+  Point p;
+  p.x = 11;
+  return p;
+}

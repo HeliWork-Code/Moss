@@ -1,4 +1,5 @@
 #include "codegen.h"
+#include "type_scope.h"
 #include <algorithm>
 #include <stdexcept>
 #include <unordered_map>
@@ -14,7 +15,7 @@ class CodeGen {
   CodeGen(BytecodeProgram& bc, const LoadedProgram& prog)
       : bc(bc), prog(prog) {
     for (size_t i = 0; i < prog.structs.size(); ++i)
-      structIndexByName[prog.structs[i]->name] = (int)i;
+      structIndexByName[canonicalStructName(*prog.structs[i])] = (int)i;
   }
 
   void genFunction(const FuncDecl& f) {
@@ -620,11 +621,11 @@ BytecodeProgram generate(LoadedProgram& prog) {
 
   std::unordered_map<std::string, int> structIndexByName;
   for (size_t i = 0; i < prog.structs.size(); ++i)
-    structIndexByName[prog.structs[i]->name] = (int)i;
+    structIndexByName[canonicalStructName(*prog.structs[i])] = (int)i;
 
   for (const auto& sd : prog.structs) {
     StructInfo si;
-    si.name = sd->name;
+    si.name = canonicalStructName(*sd);
     for (const StructField& f : sd->fields) {
       FieldLayout fl;
       switch (f.type.kind) {
@@ -643,6 +644,8 @@ BytecodeProgram generate(LoadedProgram& prog) {
           fl.kind = 4;
           TypeKind ek = f.type.elem ? f.type.elem->kind : TypeKind::Int;
           fl.extra = ek == TypeKind::Bool ? 1 : ek == TypeKind::Str ? 2 : 0;
+          fl.arrayLen = f.arrayLen;
+          fl.arrayMax = f.arrayMax;
           break;
         }
         default: fl.kind = 0; break;  // int

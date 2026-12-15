@@ -10,6 +10,7 @@ enum class TypeKind { Int, Bool, Str, Void, Error, Struct, Array };
 struct Type {
   TypeKind kind = TypeKind::Error;
   std::string sname;  // struct name (Struct) or element name (Array)
+  std::string display;  // source-level name used in diagnostics
   std::shared_ptr<Type> elem;  // element type when kind == Array
 
   Type() = default;
@@ -18,13 +19,18 @@ struct Type {
     Type t;
     t.kind = TypeKind::Struct;
     t.sname = std::move(name);
+    t.display = t.sname;
     return t;
   }
   static Type ofArray(Type elem);
   bool isStruct() const { return kind == TypeKind::Struct; }
   bool isArray() const { return kind == TypeKind::Array; }
   bool operator==(const Type& o) const {
-    return kind == o.kind && sname == o.sname;
+    if (kind != o.kind) return false;
+    if (kind == TypeKind::Struct) return sname == o.sname;
+    if (kind == TypeKind::Array)
+      return elem && o.elem && *elem == *o.elem;
+    return true;
   }
   bool operator!=(const Type& o) const { return !(*this == o); }
 };
@@ -34,6 +40,7 @@ const char* typeName(const Type& t);
 struct FuncDecl;
 struct Expr;
 struct Stmt;
+struct StructDecl;
 using ExprPtr = std::unique_ptr<Expr>;
 using StmtPtr = std::unique_ptr<Stmt>;
 
@@ -166,11 +173,13 @@ struct PickEntry {
   std::string capName;
   std::string alias;
   int line = 0;
+  bool isType = false;
 };
 
 struct ModuleAst {
   std::string name;
   std::vector<PickEntry> picks;
+  std::vector<std::unique_ptr<StructDecl>> structs;
   std::vector<std::unique_ptr<FuncDecl>> caps;
   struct SyntaxRule {
     std::string name;
@@ -185,10 +194,16 @@ struct StructField {
   std::string name;
   Type type;
   int line = 0;
+  // Array fields: declared initial length and capacity limit (-1 = unbounded).
+  // Fields without a range keep the original empty, unbounded array default.
+  long long arrayLen = 0;
+  long long arrayMax = -1;
+  bool hasRange = false;
 };
 
 struct StructDecl {
   std::string name;
+  std::string module;  // "" = main file
   std::vector<StructField> fields;
   std::vector<std::unique_ptr<FuncDecl>> methods;
   int line = 0;

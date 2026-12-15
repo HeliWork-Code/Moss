@@ -250,6 +250,7 @@ src/
   loader.cpp             program assembly: structs, methods, scopes
   module_paths.*         module file lookup
   module_registry.*      module loading, pick resolution, cycles
+  type_scope.*           type-name scopes and AST type resolution
   core_module.*          built-in native `core` capabilities
   syntax_templates.*     experimental `.msh` statement templates
   typeck.*               type checker and call resolution
@@ -270,16 +271,18 @@ examples/                small programs
 
 Works today: `int`, `bool`, `string`, `void`, `const` bindings and constant
 arrays, structs (reference semantics, methods with implicit `self`, fields that
-hold arrays or other structs), arrays with fixed, runtime or growable lengths
-plus bounds and capacity checks, array literals and whole-array assignment,
-`len`/`grow`/`shrink`, functions, `if`/`else`, `while`, `for`,
-`for ... in` over ranges and arrays, `__go`, capabilities with `pick`,
-aliasing, overloads, `mut` parameters, `@` mentions, string concatenation
-and comparison, `ask`/`input`/`show` style I/O.
+hold arrays or other structs, and structs declared in `.msh` modules and
+imported with `pick types`), array fields with declared length/capacity
+ranges, arrays with fixed, runtime or growable lengths plus bounds and
+capacity checks, array literals and whole-array assignment, `len`/`grow`/
+`shrink`, functions, `if`/`else`, `while`, `for`, `for ... in` over ranges and
+arrays, `__go`, capabilities with `pick`, aliasing, overloads, `mut` parameters,
+`@` mentions, string concatenation and comparison, `ask`/`input`/`show` style
+I/O.
 
 Not yet: collections (lists, maps), first-class functions, enums and pattern
-matching, generics, struct literals, structs in modules, error handling,
-arrays of structs, 2D arrays.
+matching, generics, struct literals, error handling, arrays of structs, 2D
+arrays.
 
 Generated C leaks strings (no deallocator yet); programs are meant to be
 short-lived.

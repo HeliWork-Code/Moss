@@ -1,0 +1,25 @@
+pick head {
+  core: @print_int;
+}
+pick types {
+  module_types_shapes: @Point;
+}
+
+struct Box {
+  Point p;
+  array int data[2~4];
+
+  fn int get() {
+    return p.x;
+  }
+}
+
+cap make_box(): Box {
+  Box b;
+  b.p.x = 5;
+  return b;
+}
+
+cap echo(Point p): Point {
+  return p;
+}

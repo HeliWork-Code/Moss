@@ -48,9 +48,9 @@ struct Reader {
 };
 
 constexpr uint32_t kMagic = 0x43424f4d;  // "MOBC"
-// 3: struct fields carry a layout (kind + extra) instead of a single tag byte,
-//    so a struct can hold arrays and other structs.
-constexpr uint32_t kVersion = 3;
+// 4: array struct fields carry their initial length and capacity range in the
+//    layout, in addition to the field kind and extra element/struct tag.
+constexpr uint32_t kVersion = 4;
 
 }  // namespace
 
@@ -70,6 +70,8 @@ std::string serializeProgram(const BytecodeProgram& prog) {
     for (const FieldLayout& f : st.fields) {
       out.push_back((char)f.kind);
       putU32(out, (uint32_t)f.extra);
+      putU64(out, (uint64_t)f.arrayLen);
+      putU64(out, (uint64_t)f.arrayMax);
     }
   }
 
@@ -109,6 +111,8 @@ BytecodeProgram deserializeProgram(const std::string& data) {
       FieldLayout f;
       f.kind = r.u8();
       f.extra = (int32_t)r.u32();
+      f.arrayLen = (int64_t)r.u64();
+      f.arrayMax = (int64_t)r.u64();
       st.fields.push_back(f);
     }
     prog.structs.push_back(std::move(st));
